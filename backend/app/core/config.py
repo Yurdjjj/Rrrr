@@ -1,4 +1,3 @@
-from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -6,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """
     Конфигурация приложения.
-    Все чувствительные параметры и секреты читаются из .env.
+    Все параметры читаются из .env.
     """
 
     app_name: str = "AI TestPlatform"
@@ -15,16 +14,22 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_STR: str = "/api"
 
-    # Демо-пользователь по умолчанию (до подключения Keycloak на 10-м уроке)
-    demo_user_email: str = "teacher@demo.kz"
-
-    # Безопасность и авторизация (JWT)
-    SECRET_KEY: str = Field(
-        default="mock_secret_key_for_dev_and_tests_min_32_chars",
-        description="Криптографический ключ для JWT токенов (из .env)",
+    # Безопасность и авторизация Keycloak (10-сабақ)
+    keycloak_issuer: str = Field(
+        default="http://localhost:8081/auth/realms/quizai",
+        alias="KEYCLOAK_ISSUER",
     )
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    keycloak_jwks_url: str | None = Field(default=None, alias="KEYCLOAK_JWKS_URL")
+    keycloak_audience: str = Field(default="quizai-api", alias="KEYCLOAK_AUDIENCE")
+    keycloak_client_id: str = Field(default="quizai-web", alias="KEYCLOAK_CLIENT_ID")
+
+    @property
+    def jwks_url(self) -> str:
+        """URL эндпоинта публичных JWKS ключей Keycloak."""
+        return (
+            self.keycloak_jwks_url
+            or f"{self.keycloak_issuer}/protocol/openid-connect/certs"
+        )
 
     # База данных
     DATABASE_URL: str = Field(
@@ -34,7 +39,7 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        """Свойство для чтения и модификации строки подключения (например, в тестах)."""
+        """Свойство для чтения и модификации строки подключения."""
         return self.DATABASE_URL
 
     @database_url.setter
@@ -56,7 +61,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=("../.env", ".env"),
         env_file_encoding="utf-8",
-        case_sensitive=True,
+        case_sensitive=False,
         extra="ignore",
     )
 
