@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import Identity
 from app.models.user import User
 
 
@@ -23,32 +24,50 @@ class UserRepository:
         stmt = select(User).where(User.email == email)
         return self.db.scalar(stmt)
 
+    def get_by_keycloak_id(self, keycloak_id: str) -> User | None:
+        """Найти пользователя по постоянному идентификатору Keycloak (sub)."""
+        stmt = select(User).where(User.keycloak_id == keycloak_id)
+        return self.db.scalar(stmt)
+
     def list(self) -> list[User]:
         """Получить список всех пользователей."""
         stmt = select(User).order_by(User.id)
         return list(self.db.scalars(stmt).all())
 
-    def create(
-        self,
-        email: str,
-        full_name: str,
-        role: str,
-        password_hash: str | None = None,
-    ) -> User:
-        """Создать нового пользователя, зафиксировать и обновить."""
-        user = User(
-            email=email,
-            full_name=full_name,
-            role=role,
-            password_hash=password_hash,
-        )
-        self.db.add(user)
-        self.db.commit()
-        self.db.refresh(user)
-        return user
+    def sync(self, identity: Identity, role: str) -> User:
+        """
+        Синхронизирует данные пользователя из токена Keycloak с локальной таблицей users.
+        При первом входе связывает legacy-аккаунты по email или создает новую запись.
+        """
+        user = self.get_by_keycloak_id(identity.keycloak_id)
 
-    def save(self, user: User) -> User:
-        """Сохранить изменения пользователя."""
+        if user is None:
+            legacy = self.get_by_email(identity.email)
+            if legacy and legacy.keycloak_id.startswith("legacy-"):
+                user = legacy
+                user.keycloak_id = identity.keycloak_id
+
+        if user is None:
+            user = User(
+                keycloak_id=identity.keycloak_id,
+                email=identity.email,
+                full_name=identity.full_name,
+                role=role,
+            )
+            self.db.add(user)
+        elif (user.email, user.full_name, user.role) == (
+            identity.email,
+            identity.full_name,
+            role,
+        ) and not self.db.is_modified(user):
+            return user
+        else:
+            user.email, user.full_name, user.role = (
+                identity.email,
+                identity.full_name,
+                role,
+            )
+
         self.db.commit()
         self.db.refresh(user)
         return user

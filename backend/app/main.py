@@ -9,6 +9,11 @@ app = FastAPI(
     title=settings.app_name,
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
+    swagger_ui_init_oauth={
+        "clientId": settings.keycloak_client_id,
+        "usePkceWithAuthorizationCodeGrant": True,
+        "scopes": "openid",
+    },
 )
 
 # Маппинг доменных ошибок сервиса в HTTP статус-коды
@@ -37,7 +42,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(tests.router)
 
-# Создание роутера-алиаса /api/quizzes для полной совместимости со слайдами курса
+# Алиас /api/quizzes для совместимости с материалами и слайдами курса
 quizzes_router = APIRouter(prefix="/api/quizzes", tags=["Quizzes"])
 
 
@@ -45,6 +50,7 @@ quizzes_router = APIRouter(prefix="/api/quizzes", tags=["Quizzes"])
 def list_quizzes(
     is_published: bool | None = None,
     service: tests.TestService = Depends(tests.get_test_service),
+    current_user: tests.User = Depends(tests.get_current_user),
 ) -> list[tests.TestRead]:
     return service.list_tests(is_published=is_published)
 
@@ -62,6 +68,7 @@ def create_quiz(
 def get_quiz(
     id: int,
     service: tests.TestService = Depends(tests.get_test_service),
+    current_user: tests.User = Depends(tests.get_current_user),
 ) -> tests.TestRead:
     return service.get_test_or_404(test_id=id)
 

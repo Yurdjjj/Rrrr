@@ -49,3 +49,19 @@
 | **US-5** | Студент смотрит разбор ошибок и пояснения | `GET /api/attempts/{id}` | `attempts` |
 | **US-6** | Преподаватель смотрит попытки студентов | `GET /api/tests/{id}/attempts` | `attempts` |
 | **US-7** | Преподаватель экспортирует оценки в CSV | `GET /api/tests/{id}/export-csv` | `attempts` |
+
+
+---
+
+## 4. Матрица ролей и доступа (Keycloak, 10-сабақ)
+
+| Endpoint | Аноним (без токена) | student | teacher | admin |
+| :--- | :---: | :---: | :---: | :---: |
+| **Регистрация / Вход (Keycloak Web)** | ✓ (доступно) | — | — | — |
+| **GET /api/auth/me** | 401 | ✓ | ✓ | ✓ |
+| **GET /api/tests** (`/api/quizzes`) | 401 | только опубликованные | свои + опубликованные | все |
+| **POST /api/tests** (`/api/quizzes`) | 401 | 403 Forbidden | ✓ (201) | ✓ (201) |
+| **PATCH, DELETE /api/tests/{id}** | 401 | 403 Forbidden | только свои (чужой → 403) | ✓ (все) |
+| **POST /api/tests/{id}/attempts** | 401 | ✓ (201) | 403 Forbidden | 403 Forbidden |
+| **GET, DELETE /api/users** | 401 | 403 Forbidden | 403 Forbidden | ✓ (200 / 204) |
+| **Назначение ролей (Keycloak Admin)** | — | — | — | ✓ (консоль) |

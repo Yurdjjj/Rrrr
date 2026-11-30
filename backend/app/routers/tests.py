@@ -12,8 +12,9 @@ router = APIRouter(prefix="/api/tests", tags=["Tests"])
 def list_tests(
     is_published: bool | None = None,
     service: TestService = Depends(get_test_service),
+    current_user: User = Depends(get_current_user),
 ) -> list[TestRead]:
-    """1. GET список тестов (status 200)."""
+    """1. GET список тестов (status 200, требует авторизации)."""
     return service.list_tests(is_published=is_published)
 
 
@@ -31,8 +32,9 @@ def create_test(
 def get_test(
     id: int,
     service: TestService = Depends(get_test_service),
+    current_user: User = Depends(get_current_user),
 ) -> TestRead:
-    """3. GET получение теста по id (status 200)."""
+    """3. GET получение теста по id (status 200, требует авторизации)."""
     return service.get_test_or_404(test_id=id)
 
 

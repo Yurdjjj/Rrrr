@@ -1,0 +1,135 @@
+{
+  "id": "quizai",
+  "realm": "quizai",
+  "displayName": "QuizAI",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "student",
+        "description": "Студент: тест тапсырады"
+      },
+      {
+        "name": "teacher",
+        "description": "Мұғалім: тест құрады, AI мен материалдарды қолданады"
+      },
+      {
+        "name": "admin",
+        "description": "Әкімші"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-quizai",
+    "description": "Composite default role for quizai realm",
+    "composite": true,
+    "composites": {
+      "realm": [
+        "student",
+        "offline_access",
+        "uma_authorization"
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "quizai-web",
+      "name": "QuizAI Web Client",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "http://localhost:8000/*",
+        "http://127.0.0.1:8000/*",
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*"
+      ],
+      "webOrigins": ["*"],
+      "protocolMappers": [
+        {
+          "name": "quizai-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "quizai-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "teacher@demo.kz",
+      "email": "teacher@demo.kz",
+      "firstName": "Демо",
+      "lastName": "Мұғалім",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-pass-123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "teacher",
+        "student"
+      ]
+    },
+    {
+      "username": "student@demo.kz",
+      "email": "student@demo.kz",
+      "firstName": "Демо",
+      "lastName": "Студент",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-pass-123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "student"
+      ]
+    },
+    {
+      "username": "admin@demo.kz",
+      "email": "admin@demo.kz",
+      "firstName": "Демо",
+      "lastName": "Әкімші",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-pass-123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin",
+        "teacher",
+        "student"
+      ]
+    }
+  ]
+}
